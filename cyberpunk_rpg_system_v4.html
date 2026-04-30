@@ -1,0 +1,423 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+  :root {
+    --cyan: #00f2ff; --magenta: #ff00ff; --lime: #a8ff00;
+    --gold: #ffd700; --red: #ff3a3a; --dark: #070a0f;
+    --panel: rgba(0,242,255,0.04); --border: rgba(0,242,255,0.2);
+    --text: #b8dce0; --muted: rgba(184,220,224,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--dark); color: var(--text); font-family: 'Share Tech Mono', monospace; min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 20%, rgba(0,242,255,0.06) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 75%, rgba(255,0,255,0.05) 0%, transparent 55%),
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,242,255,0.015) 40px, rgba(0,242,255,0.015) 41px);
+    pointer-events: none; z-index: 0;
+  }
+  .app { position: relative; z-index: 1; }
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100; }
+  .header-logo { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 18px; color: var(--cyan); letter-spacing: 4px; text-shadow: 0 0 20px var(--cyan); }
+  .header-logo span { color: var(--magenta); }
+  .status-indicator { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--lime); letter-spacing: 2px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 8px var(--lime); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .tabs { display: flex; gap: 0; padding: 0 24px; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.4); overflow-x: auto; }
+  .tab { padding: 12px 20px; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2px; cursor: pointer; color: var(--muted); border: none; background: none; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+  .tab.master { color: var(--gold); }
+  .tab.master.active { border-bottom-color: var(--gold); }
+  .main { padding: 24px; max-width: 1300px; margin: 0 auto; }
+  .glass { background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(8px); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
+  .sheet-grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+  .sec-title { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .field-label { font-size: 10px; letter-spacing: 2px; color: var(--muted); margin-bottom: 6px; }
+  .identity { padding: 24px; margin-bottom: 20px; }
+  .identity-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 20px; align-items: start; }
+  .class-badge { padding: 8px 16px; border: 1px solid var(--magenta); font-family: 'Orbitron', sans-serif; font-size: 13px; color: var(--magenta); text-shadow: 0 0 10px var(--magenta); text-align: center; letter-spacing: 2px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); background: rgba(255,0,255,0.08); }
+  .attrs-panel { padding: 24px; margin-bottom: 20px; }
+  .attrs-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; }
+  .attr-card { text-align: center; padding: 16px 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.3); transition: all 0.2s; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+  .attr-card:hover { border-color: var(--cyan); background: rgba(0,242,255,0.06); }
+  .attr-icon { font-size: 20px; margin-bottom: 8px; }
+  .attr-name { font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-bottom: 8px; }
+  .attr-val { font-family: 'Orbitron', sans-serif; font-size: 32px; font-weight: 900; }
+  .attr-roll-btn { margin-top: 10px; width: 100%; padding: 6px; background: none; border: 1px solid var(--border); color: var(--muted); font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px; cursor: pointer; transition: all 0.2s; }
+  .attr-roll-btn:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0,242,255,0.05); }
+  .specs-panel { padding: 20px; margin-bottom: 20px; }
+  .spec-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(0,242,255,0.06); font-size: 13px; }
+  .spec-val-group { display: flex; align-items: center; gap: 8px; }
+  .spec-btn { width: 24px; height: 24px; background: rgba(0,242,255,0.08); border: 1px solid var(--border); color: var(--cyan); cursor: pointer; font-size: 14px; line-height: 1; transition: all 0.15s; }
+  .spec-btn:hover { background: var(--cyan); color: var(--dark); }
+  .spec-val { font-family: 'Orbitron', sans-serif; font-size: 16px; color: var(--cyan); min-width: 28px; text-align: center; }
+  .notes-area { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--border); color: var(--text); font-family: 'Share Tech Mono'; font-size: 12px; padding: 12px; resize: vertical; min-height: 80px; outline: none; }
+  .notes-area:focus { border-color: var(--cyan); }
+  .bars-panel { padding: 24px; }
+  .bar-block { margin-bottom: 20px; }
+  .bar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .bar-label { font-size: 10px; letter-spacing: 2px; color: var(--muted); }
+  .bar-count { font-family: 'Orbitron', sans-serif; font-size: 16px; font-weight: 700; }
+  .bar-track { height: 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); overflow: hidden; }
+  .bar-fill { height: 100%; transition: width 0.5s ease, background 0.5s ease; }
+  .bar-controls { display: flex; gap: 8px; margin-top: 10px; }
+  .bar-btn { flex: 1; padding: 10px; background: none; border: 1px solid var(--border); color: var(--text); font-size: 18px; cursor: pointer; transition: all 0.15s; }
+  .bar-btn.dec:hover { border-color: var(--red); color: var(--red); background: rgba(255,58,58,0.08); }
+  .bar-btn.inc:hover { border-color: var(--lime); color: var(--lime); background: rgba(168,255,0,0.08); }
+  .dice-panel { padding: 24px; text-align: center; }
+  .dice-btn { width: 100%; padding: 16px; background: linear-gradient(135deg, rgba(255,0,255,0.1), rgba(0,242,255,0.1)); border: 1px solid var(--cyan); color: var(--cyan); font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 3px; cursor: pointer; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); transition: all 0.2s; }
+  .dice-btn:hover { background: linear-gradient(135deg, rgba(255,0,255,0.25), rgba(0,242,255,0.25)); box-shadow: 0 0 20px rgba(0,242,255,0.3); }
+  .roll-result { padding: 20px; text-align: center; border: 1px solid var(--cyan); background: rgba(0,242,255,0.05); animation: resultIn 0.3s ease; }
+  @keyframes resultIn { from { opacity:0; transform:scale(0.95); } to { opacity:1; transform:scale(1); } }
+  .roll-num { font-family: 'Orbitron', sans-serif; font-size: 52px; font-weight: 900; }
+  .roll-num.crit { color: var(--lime); text-shadow: 0 0 20px var(--lime); }
+  .roll-num.fail { color: var(--red); text-shadow: 0 0 20px var(--red); }
+  .roll-num.normal { color: var(--cyan); text-shadow: 0 0 15px var(--cyan); }
+  .roll-detail { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 2px; }
+  .roll-verdict { font-family: 'Orbitron', sans-serif; font-size: 13px; margin-top: 8px; }
+  .right-col { display: flex; flex-direction: column; gap: 16px; }
+  .exhaust-warn { padding: 8px 12px; background: rgba(255,58,58,0.1); border: 1px solid var(--red); color: var(--red); font-size: 11px; letter-spacing: 2px; text-align: center; animation: pulse 1s infinite; }
+  .master-panel { padding: 30px; }
+  .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+  .team-card { padding: 20px; border: 1px solid var(--border); background: rgba(0,0,0,0.3); cursor: pointer; transition: all 0.2s; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+  .team-card:hover { border-color: var(--cyan); background: rgba(0,242,255,0.05); }
+  .team-card-name { font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--cyan); margin-bottom: 4px; }
+  .team-card-class { font-size: 11px; color: var(--muted); letter-spacing: 2px; margin-bottom: 14px; }
+  .team-hp-bar { height: 6px; background: rgba(255,255,255,0.05); overflow: hidden; margin-top: 6px; }
+  .team-hp-fill { height: 100%; transition: width 0.4s; }
+  .add-char-btn { padding: 24px; border: 2px dashed rgba(255,215,0,0.3); background: rgba(255,215,0,0.02); color: var(--gold); font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 2px; cursor: pointer; transition: all 0.2s; text-align: center; width: 100%; }
+  .add-char-btn:hover { border-color: var(--gold); background: rgba(255,215,0,0.08); }
+  .editable { background: none; border: none; color: inherit; font: inherit; width: 100%; outline: none; border-bottom: 1px solid transparent; transition: border-color 0.2s; }
+  .editable:focus { border-bottom-color: var(--cyan); }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .equip-panel { padding: 20px; }
+  .equip-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(0,242,255,0.06); }
+  .equip-icon { font-size: 14px; width: 20px; flex-shrink: 0; }
+  .equip-input { background: none; border: none; color: var(--text); font-family: 'Share Tech Mono'; font-size: 12px; flex: 1; outline: none; border-bottom: 1px solid transparent; }
+  .equip-input:focus { border-bottom-color: var(--cyan); }
+  .equip-label { font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-logo">NEXUS<span>-</span>OS <span style="font-size:12px;opacity:0.5;letter-spacing:2px;">v4.0</span></div>
+    <div class="status-indicator"><div class="dot"></div> SISTEMA ATIVO</div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="main" id="main"></div>
+</div>
+<script>
+const ATTR_META = [
+  { key:"corpo",   label:"CORPO",   icon:"🛡", color:"#ff4d4d" },
+  { key:"reflexo", label:"REFLEXO", icon:"⚡", color:"#00f2ff" },
+  { key:"mente",   label:"MENTE",   icon:"🧠", color:"#ff00ff" },
+  { key:"tecnica", label:"TÉCNICA", icon:"⚙",  color:"#a8ff00" },
+  { key:"social",  label:"SOCIAL",  icon:"👥", color:"#ffd700" }
+];
+
+const CLASS_BY_SPEC = {
+  "Armas de Fogo":"SOLDADO","Corpo a Corpo":"COMBATENTE","Hackeamento":"NETRUNNER",
+  "Furtividade":"INFILTRADOR","Pilotagem":"PILOTO","Medicina":"MÉDICO",
+  "Engenharia":"TÉCNICO","Persuasão":"OPERADOR"
+};
+
+const ALL_SPECS = ["Armas de Fogo","Corpo a Corpo","Hackeamento","Furtividade","Pilotagem","Medicina","Engenharia","Persuasão"];
+
+let state = { activeId: null, rollResult: null, rollTimer: null, players: [] };
+
+function createPlayer(name="Novo Operador") {
+  const specs = {}; ALL_SPECS.forEach(s => specs[s] = 0);
+  return { id: Date.now()+Math.random(), name, nacionalidade:"Neo-Brasil",
+    attrs:{corpo:0,reflexo:0,mente:0,tecnica:0,social:0}, specs,
+    hp:10, ol:5, notes:"", arma1:"", arma2:"", implante:"" };
+}
+
+function maxHP(p) { return 10 + (Number(p.attrs.corpo)*2); }
+function maxOL(p) { return 5 + Number(p.attrs.mente); }
+
+function getClass(p) {
+  let best="CIVIL", highest=-1;
+  ALL_SPECS.forEach(s => { const v=p.specs[s]||0; if(v>highest&&v>0){highest=v;best=CLASS_BY_SPEC[s]||"OPERADOR";} });
+  return best;
+}
+
+function getHPColor(c,m){const p=c/m;return p>0.5?'linear-gradient(90deg,#1a4d00,#a8ff00)':p>0.25?'linear-gradient(90deg,#4d3000,#ffd700)':'linear-gradient(90deg,#4d0000,#ff3a3a)';}
+function getOLColor(c,m){const p=c/m;return p>0.5?'linear-gradient(90deg,#004d4d,#00f2ff)':p>0.25?'linear-gradient(90deg,#004d30,#a8ff00)':'linear-gradient(90deg,#4d0030,#ff00ff)';}
+
+(function init(){
+  try { const d=JSON.parse(localStorage.getItem('nexus_os_v4')||'null'); if(d){state.players=d.players||[];state.activeId=d.activeId||null;} } catch(e){}
+  if(!state.players.length){ state.players.push(createPlayer("Operador 1")); }
+  else { state.players.forEach(p=>{ ALL_SPECS.forEach(s=>{if(p.specs[s]===undefined)p.specs[s]=0;}); if(!p.arma1)p.arma1=""; if(!p.arma2)p.arma2=""; if(!p.implante)p.implante=""; }); }
+  if(!state.activeId||!state.players.find(p=>p.id===state.activeId)) state.activeId=state.players[0].id;
+  render();
+})();
+
+function save(){ try{localStorage.setItem('nexus_os_v4',JSON.stringify({players:state.players,activeId:state.activeId}));}catch(e){} }
+function render(){ renderTabs(); renderMain(); }
+
+function renderTabs(){
+  const el=document.getElementById('tabs');
+  el.innerHTML=`<button class="tab master ${state.activeId==='master'?'active':''}" onclick="setActive('master')">⚡ PAINEL MESTRE</button>`
+    +state.players.map(p=>`<button class="tab ${state.activeId===p.id?'active':''}" onclick="setActive(${JSON.stringify(p.id)})">${esc(p.name)}</button>`).join('');
+}
+
+function renderMain(){
+  const el=document.getElementById('main');
+  if(state.activeId==='master'){el.innerHTML=renderMaster();return;}
+  const p=state.players.find(x=>x.id===state.activeId);
+  if(p) el.innerHTML=renderSheet(p);
+}
+
+function renderMaster(){
+  const cards=state.players.map(p=>{
+    const mhp=maxHP(p), pct=Math.min(100,(p.hp/mhp)*100), cls=getClass(p);
+    return `<div class="team-card" onclick="setActive(${JSON.stringify(p.id)})">
+      <div class="team-card-name">${esc(p.name)}</div>
+      <div class="team-card-class">${cls} · ${esc(p.nacionalidade)}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+        <span style="color:var(--muted)">HP ${p.hp}/${mhp}</span>
+        <span style="color:${p.hp<=0?'#ff3a3a':p.hp<=mhp*0.25?'#ffd700':'#a8ff00'}">${p.hp<=0?'⚠ CRÍTICO':p.hp<=mhp*0.25?'⚠ BAIXO':'● ESTÁVEL'}</span>
+      </div>
+      <div class="team-hp-bar"><div class="team-hp-fill" style="width:${pct}%;background:${p.hp<=mhp*0.25?'#ff3a3a':'#a8ff00'}"></div></div>
+      <div style="margin-top:10px;font-size:10px;color:var(--muted)">
+        ${Object.entries(p.attrs).map(([k,v])=>`${k.slice(0,3).toUpperCase()}:${v}`).join('  ')}
+      </div>
+      <div style="margin-top:6px;font-size:10px;color:var(--muted)">
+        ${ALL_SPECS.filter(s=>p.specs[s]>0).map(s=>`${s.split(' ')[0]}:+${p.specs[s]}`).join('  ')||'<span style="opacity:0.4">sem especializações</span>'}
+      </div>
+      ${p.ol<=0?'<div class="exhaust-warn" style="margin-top:8px;font-size:10px">⚡ EXAUSTÃO NEURAL</div>':''}
+    </div>`;
+  }).join('');
+  return `<div class="glass master-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+      <div>
+        <div style="font-family:Orbitron,sans-serif;font-size:20px;color:var(--gold);margin-bottom:4px">CONTROLE DO MESTRE</div>
+        <div style="font-size:11px;color:var(--muted);letter-spacing:2px">${state.players.length} OPERADOR(ES) ATIVO(S)</div>
+      </div>
+      <button onclick="clearAll()" style="padding:8px 16px;background:rgba(255,58,58,0.1);border:1px solid #ff3a3a;color:#ff3a3a;font-family:Share Tech Mono,monospace;cursor:pointer;font-size:11px;letter-spacing:2px">⚠ RESET TOTAL</button>
+    </div>
+    <button class="add-char-btn" onclick="addPlayer()">+ REGISTRAR NOVO OPERADOR</button>
+    <div class="sec-title" style="margin-top:28px">RESUMO DA EQUIPE</div>
+    <div class="team-grid">${cards}</div>
+  </div>`;
+}
+
+function renderSheet(p){
+  const mhp=maxHP(p), mol=maxOL(p);
+  const hpPct=Math.min(100,Math.max(0,(p.hp/mhp)*100));
+  const olPct=Math.min(100,Math.max(0,(p.ol/mol)*100));
+  const cls=getClass(p), exhausted=p.ol<=0;
+
+  const attrs=ATTR_META.map(a=>{
+    const val=Number(p.attrs[a.key])||0;
+    return `<div class="attr-card">
+      <div class="attr-icon">${a.icon}</div>
+      <div class="attr-name">${a.label}</div>
+      <div class="attr-val" style="color:${a.color}">${val}</div>
+      <div style="display:flex;gap:4px;margin-top:8px;justify-content:center">
+        <button class="spec-btn" onclick="changeAttr(${JSON.stringify(p.id)},'${a.key}',-1)">−</button>
+        <button class="spec-btn" onclick="changeAttr(${JSON.stringify(p.id)},'${a.key}',1)">+</button>
+      </div>
+      <button class="attr-roll-btn" onclick="rollAttr(${JSON.stringify(p.id)},'${a.label}',${val})">ROLAR</button>
+    </div>`;
+  }).join('');
+
+  const specs=ALL_SPECS.map(s=>{
+    const val=Number(p.specs[s])||0;
+    return `<div class="spec-row">
+      <span style="font-size:12px">${s}</span>
+      <div class="spec-val-group">
+        <button class="spec-btn" onclick="changeSpec(${JSON.stringify(p.id)},'${s}',-1)">−</button>
+        <span class="spec-val">${val>0?'+'+val:'0'}</span>
+        <button class="spec-btn" onclick="changeSpec(${JSON.stringify(p.id)},'${s}',1)">+</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const rollHTML=state.rollResult?`<div class="glass roll-result">
+    <div style="font-size:10px;letter-spacing:3px;color:var(--muted);margin-bottom:8px">${esc(state.rollResult.label)}</div>
+    <div class="roll-num ${state.rollResult.d===20?'crit':state.rollResult.d===1?'fail':'normal'}">${state.rollResult.total}</div>
+    <div class="roll-detail">🎲${state.rollResult.d} + ATR(${state.rollResult.atr}) + ESP(${state.rollResult.spec})</div>
+    <div class="roll-verdict" style="color:${state.rollResult.d===20?'var(--lime)':state.rollResult.d===1?'var(--red)':'var(--cyan)'}">${state.rollResult.d===20?'⚡ CRÍTICO!':state.rollResult.d===1?'💀 FALHA CRÍTICA':'—'}</div>
+  </div>`:'';
+
+  return `<div class="sheet-grid">
+    <div>
+      <div class="glass identity">
+        <div class="identity-grid">
+          <div>
+            <div class="field-label">CODINOME</div>
+            <input class="editable" value="${esc(p.name)}" onchange="updateField(${JSON.stringify(p.id)},'name',this.value)" style="font-family:Orbitron,sans-serif;font-size:20px;font-weight:700;color:var(--cyan);border-bottom:2px solid rgba(0,242,255,0.3);width:100%"/>
+          </div>
+          <div>
+            <div class="field-label">NACIONALIDADE</div>
+            <input class="editable" value="${esc(p.nacionalidade)}" onchange="updateField(${JSON.stringify(p.id)},'nacionalidade',this.value)" style="font-size:16px;color:var(--text);width:100%"/>
+          </div>
+          <div>
+            <div class="field-label">CLASSE</div>
+            <div class="class-badge">${cls}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass attrs-panel">
+        <div class="sec-title">ATRIBUTOS</div>
+        <div class="attrs-grid">${attrs}</div>
+      </div>
+
+      <div class="glass specs-panel">
+        <div class="sec-title">ESPECIALIZAÇÕES</div>
+        ${specs}
+      </div>
+
+      <div class="glass equip-panel" style="margin-top:20px">
+        <div class="sec-title">EQUIPAMENTO</div>
+        <div class="equip-row">
+          <span class="equip-icon">🔫</span>
+          <div style="flex:1"><div class="equip-label">ARMA PRINCIPAL</div>
+          <input class="equip-input" value="${esc(p.arma1)}" placeholder="ex: Pistola 10mm..." onchange="updateField(${JSON.stringify(p.id)},'arma1',this.value)"/></div>
+        </div>
+        <div class="equip-row">
+          <span class="equip-icon">🗡</span>
+          <div style="flex:1"><div class="equip-label">ARMA SECUNDÁRIA</div>
+          <input class="equip-input" value="${esc(p.arma2)}" placeholder="ex: Faca de combate..." onchange="updateField(${JSON.stringify(p.id)},'arma2',this.value)"/></div>
+        </div>
+        <div class="equip-row">
+          <span class="equip-icon">⚡</span>
+          <div style="flex:1"><div class="equip-label">IMPLANTE BÁSICO</div>
+          <input class="equip-input" value="${esc(p.implante)}" placeholder="ex: Neural Link..." onchange="updateField(${JSON.stringify(p.id)},'implante',this.value)"/></div>
+        </div>
+        <div style="margin-top:14px">
+          <div class="equip-label" style="margin-bottom:6px">NOTAS</div>
+          <textarea class="notes-area" onchange="updateField(${JSON.stringify(p.id)},'notes',this.value)">${esc(p.notes||'')}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="glass bars-panel">
+        <div class="sec-title">STATUS VITAL</div>
+        ${exhausted?'<div class="exhaust-warn" style="margin-bottom:16px">⚡ EXAUSTÃO NEURAL · -2 EM TODAS AS ROLAGENS</div>':''}
+        <div class="bar-block">
+          <div class="bar-header">
+            <span class="bar-label">INTEGRIDADE CORPORAL</span>
+            <span class="bar-count" style="color:${p.hp<=mhp*0.25?'#ff3a3a':'#a8ff00'}">${p.hp} / ${mhp}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${hpPct}%;background:${getHPColor(p.hp,mhp)}"></div></div>
+          <div class="bar-controls">
+            <button class="bar-btn dec" onclick="changeHP(${JSON.stringify(p.id)},-1)">−</button>
+            <button class="bar-btn inc" onclick="changeHP(${JSON.stringify(p.id)},1)">+</button>
+          </div>
+        </div>
+        <div class="bar-block">
+          <div class="bar-header">
+            <span class="bar-label">SOBRECARGA NEURAL</span>
+            <span class="bar-count" style="color:${p.ol<=0?'#ff00ff':p.ol<=mol*0.3?'#ffd700':'#00f2ff'}">${p.ol} / ${mol}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${olPct}%;background:${getOLColor(p.ol,mol)}"></div></div>
+          <div class="bar-controls">
+            <button class="bar-btn dec" style="border-color:rgba(255,0,255,0.3);color:var(--magenta)" onclick="changeOL(${JSON.stringify(p.id)},-1)">−</button>
+            <button class="bar-btn inc" style="border-color:rgba(255,0,255,0.3);color:var(--magenta)" onclick="changeOL(${JSON.stringify(p.id)},1)">+</button>
+          </div>
+        </div>
+        <div style="font-size:10px;color:var(--muted);letter-spacing:1px;padding-top:8px;border-top:1px solid var(--border);line-height:1.8">
+          HP = 10 + (Corpo×2) = <span style="color:var(--lime)">${mhp}</span><br>
+          OL = 5 + Mente = <span style="color:var(--cyan)">${mol}</span>
+        </div>
+      </div>
+
+      <div class="glass dice-panel">
+        <div class="sec-title">ROLAGEM RÁPIDA</div>
+        <button class="dice-btn" onclick="quickRoll(${JSON.stringify(p.id)})">🎲 ROLAR d20</button>
+      </div>
+
+      ${rollHTML}
+
+      <button onclick="deletePlayer(${JSON.stringify(p.id)})" style="padding:10px;width:100%;background:rgba(255,58,58,0.05);border:1px solid rgba(255,58,58,0.2);color:rgba(255,58,58,0.5);font-family:Share Tech Mono,monospace;cursor:pointer;font-size:11px;letter-spacing:2px;transition:all 0.2s" onmouseover="this.style.background='rgba(255,58,58,0.12)';this.style.color='#ff3a3a'" onmouseout="this.style.background='rgba(255,58,58,0.05)';this.style.color='rgba(255,58,58,0.5)'">
+        ⚠ EXCLUIR OPERADOR
+      </button>
+    </div>
+  </div>`;
+}
+
+function setActive(id){state.activeId=id;render();}
+
+function addPlayer(){
+  const p=createPlayer("Operador "+(state.players.length+1));
+  state.players.push(p);state.activeId=p.id;save();render();
+}
+
+function deletePlayer(id){
+  if(state.players.length<=1)return;
+  if(!confirm('Excluir este operador?'))return;
+  state.players=state.players.filter(p=>p.id!==id);
+  state.activeId=state.players[0].id;save();render();
+}
+
+function clearAll(){
+  if(!confirm('ATENÇÃO: Apagar TODOS os dados?'))return;
+  localStorage.clear();state.players=[createPlayer("Operador 1")];
+  state.activeId=state.players[0].id;save();render();
+}
+
+function updateField(id,field,val){
+  const p=state.players.find(x=>x.id===id);if(!p)return;
+  p[field]=val;save();renderTabs();
+}
+
+function changeAttr(id,key,delta){
+  const p=state.players.find(x=>x.id===id);if(!p)return;
+  const next=(Number(p.attrs[key])||0)+delta;
+  if(next<0)return;
+  p.attrs[key]=next;
+  p.hp=Math.min(p.hp,maxHP(p));
+  p.ol=Math.min(p.ol,maxOL(p));
+  save();renderMain();
+}
+
+function changeSpec(id,spec,delta){
+  const p=state.players.find(x=>x.id===id);if(!p)return;
+  const next=(Number(p.specs[spec])||0)+delta;
+  if(next<0)return;
+  p.specs[spec]=next;save();renderMain();
+}
+
+function changeHP(id,delta){
+  const p=state.players.find(x=>x.id===id);if(!p)return;
+  p.hp=Math.max(0,Math.min(maxHP(p),p.hp+delta));save();renderMain();
+}
+
+function changeOL(id,delta){
+  const p=state.players.find(x=>x.id===id);if(!p)return;
+  p.ol=Math.max(0,Math.min(maxOL(p),p.ol+delta));save();renderMain();
+}
+
+function rollAttr(id,label,atrVal){
+  const p=state.players.find(x=>x.id===id);if(!p)return;
+  const d=Math.floor(Math.random()*20)+1;
+  const total=d+atrVal+(p.ol<=0?-2:0);
+  clearTimeout(state.rollTimer);
+  state.rollResult={d,total,atr:atrVal,spec:0,label};
+  state.rollTimer=setTimeout(()=>{state.rollResult=null;renderMain();},5000);
+  renderMain();
+}
+
+function quickRoll(id){
+  const p=state.players.find(x=>x.id===id);if(!p)return;
+  const d=Math.floor(Math.random()*20)+1;
+  clearTimeout(state.rollTimer);
+  state.rollResult={d,total:d,atr:0,spec:0,label:"ROLAGEM LIVRE"};
+  state.rollTimer=setTimeout(()=>{state.rollResult=null;renderMain();},5000);
+  renderMain();
+}
+
+function esc(str){return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+</script>
+</body>
+</html>
